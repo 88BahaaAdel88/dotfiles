@@ -42,6 +42,27 @@ hl.window_rule({
     center = true,
 })
 
+-- Bitwarden popup / window
+hl.window_rule({
+    match  = { class = "^(zen)$", title = ".*Bitwarden.*" },
+    float  = true,
+    size   = "450 680",
+    center = true,
+})
+
+local function handle_bitwarden(w)
+    pcall(function()
+        if w and w.class == "zen" and string.find(w.title or "", "Bitwarden") then
+            hl.dispatch(hl.dsp.window.float({ action = "enable", window = w }))
+            hl.dispatch(hl.dsp.window.resize({ x = 450, y = 680, window = w }))
+            hl.dispatch(hl.dsp.window.center({ window = w }))
+        end
+    end)
+end
+
+hl.on("window.title", handle_bitwarden)
+hl.on("window.open", handle_bitwarden)
+
 -- Pipewire Control Center
 hl.window_rule({
     match  = { class = "^(hyprpwcenter)$" },

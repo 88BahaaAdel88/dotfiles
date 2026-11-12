@@ -54,6 +54,7 @@
             "interval": 1,
             "signal": 8,
             "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && pkill -RTMIN+8 waybar",
+            "on-click-middle": "~/.config/waybar/scripts/audio-input-toggle.sh",
             "on-click-right": "pavucontrol"
         },
 
