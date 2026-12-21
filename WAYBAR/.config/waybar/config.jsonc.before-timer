@@ -1,0 +1,191 @@
+[
+    {
+        "name": "waybar-top",
+        "layer": "top",
+        "position": "top",
+        "height": 34,
+        "margin-top": 6,
+        "margin-left": 10,
+        "margin-right": 10,
+        "spacing": 4,
+
+        "modules-left": ["custom/power", "clock", "hyprland/workspaces", "custom/ticktick-timer"],
+        "modules-center": ["custom/prayer"],
+        "modules-right": ["temperature", "battery", "pulseaudio", "custom/microphone", "tray"],
+
+        "hyprland/workspaces": {
+            "format": "{id} {windows}",
+            "format-window-separator": " ",
+            "window-rewrite-default": "",
+            "window-rewrite": {
+                "class<zen>": "󰈹",
+                "class<google-chrome>": "",
+                "class<nemo|org\\.gnome\\.Nautilus|thunar|dolphin>": "󰉋",
+                "class<anki>": "󰘸",
+                "class<obsidian|md\\.obsidian\\.Obsidian>": "󱓧",
+                "class<steam>": "󰓓",
+                "class<discord>": "󰙯",
+                "class<ticktick>": "󰄴",
+                "class<mpv>": "󰎁",
+                "class<org\\.telegram\\.desktop|TelegramDesktop>": "",
+                "class<VirtualBox.*>": "󰢹",
+                "class<kitty>": "",
+                "class<[Cc]hat[Gg][Pp][Tt]>": "󰚩"
+            },
+            "persistent-workspaces": {
+                "eDP-1": [8, 9]
+            },
+            "on-click": "activate",
+            "disable-scroll": false
+        },
+
+        "clock": {
+            "format": "{:%I:%M %p  ·  %a, %b %d}",
+            "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
+            "on-click": "/home/bahaa/Projects/ticktick-calender/ticktick-planner toggle"
+        },
+
+        "temperature": {
+            "critical-threshold": 80,
+            "format": " {temperatureC}°C",
+            "format-critical": " {temperatureC}°C",
+            "interval": 2
+        },
+
+        "battery": {
+            "states": { "warning": 30, "critical": 15 },
+            "format": "{icon} {capacity}%",
+            "format-charging": "󰂄 {capacity}%",
+            "format-plugged": "󰂄 {capacity}%",
+            "format-icons": ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
+        },
+
+        "pulseaudio": {
+            "format": "󰕾 {volume}%",
+            "format-muted": "󰖁 Muted",
+            "on-click": "pavucontrol",
+            "on-click-middle": "~/.config/waybar/scripts/audio-output-cycle.sh",
+            "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+            "tooltip-format": "{desc} - {volume}%"
+        },
+
+        "custom/microphone": {
+            "exec": "~/.config/waybar/scripts/microphone.sh",
+            "return-type": "json",
+            "interval": 1,
+            "signal": 8,
+            "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && pkill -RTMIN+8 waybar",
+            "on-click-middle": "~/.config/waybar/scripts/audio-input-toggle.sh",
+            "on-click-right": "pavucontrol"
+        },
+
+        "tray": {
+            "spacing": 10
+        },
+
+        "custom/power": {
+            "format": "󰐥",
+            "tooltip": "Power Menu",
+            "on-click": "wlogout"
+        },
+
+        "custom/prayer": {
+            "exec": "~/.config/hypr/scripts/prayer.sh",
+            "interval": 30,
+            "tooltip": false
+        },
+
+        "custom/ticktick-timer": {
+            "exec": "/home/bahaa/Projects/ticktick-timer/ticktick-timer/run.sh --waybar",
+            "return-type": "json",
+            "interval": 1,
+            "on-click": "/home/bahaa/Projects/ticktick-timer/ticktick-timer/run.sh --toggle",
+            "on-click-right": "/home/bahaa/Projects/ticktick-timer/ticktick-timer/run.sh --show-hide",
+            "on-click-middle": "/home/bahaa/Projects/ticktick-timer/ticktick-timer/run.sh --compact"
+        }
+    },
+    {
+        "name": "waybar-bottom",
+        "layer": "top",
+        "position": "bottom",
+        "height": 34,
+        "margin-bottom": 6,
+        "margin-left": 10,
+        "margin-right": 10,
+        "spacing": 4,
+
+        "modules-left": ["custom/media", "custom/zentrack"],
+        "modules-center": [],
+        "modules-right": ["custom/data-usage", "network", "bluetooth", "backlight", "custom/hyprsunset", "hyprland/language"],
+
+        "custom/zentrack": {
+            "exec": "/home/bahaa/Projects/time-tracker/waybar_module.py",
+            "return-type": "json",
+            "interval": 2,
+            "signal": 10,
+            "on-click": "/home/bahaa/Projects/time-tracker/waybar_module.py --open-gui",
+            "on-click-middle": "/home/bahaa/Projects/time-tracker/waybar_module.py --toggle-compact",
+            "on-click-right": "/home/bahaa/Projects/time-tracker/waybar_module.py --open-web"
+        },
+
+        "custom/media": {
+            "exec": "/home/bahaa/.config/waybar/scripts/media.sh",
+            "return-type": "json",
+            "interval": 2,
+            "max-length": 45,
+            "format": "{}",
+            "escape": true,
+            "on-click": "/home/bahaa/.config/waybar/scripts/media.sh play-pause",
+            "on-scroll-up": "/home/bahaa/.config/waybar/scripts/media.sh next",
+            "on-scroll-down": "/home/bahaa/.config/waybar/scripts/media.sh previous",
+            "signal": 9
+        },
+
+        "custom/data-usage": {
+            "exec": "~/.config/waybar/scripts/data-usage.sh",
+            "return-type": "json",
+            "interval": 60,
+            "tooltip": true
+        },
+
+        "hyprland/language": {
+            "format": "{short}"
+        },
+
+        "network": {
+            "format-wifi": "󰤨",
+            "format-ethernet": "󰈀",
+            "format-disconnected": "󰤭",
+            "tooltip-format-wifi": "󰤨  {essid} ({signalStrength}%)\n⇣ {bandwidthDownBytes}  ⇡ {bandwidthUpBytes}\n{ipaddr}/{cidr}",
+            "tooltip-format-ethernet": "󰈀  {ifname}\n⇣ {bandwidthDownBytes}  ⇡ {bandwidthUpBytes}\n{ipaddr}/{cidr}",
+            "tooltip-format-disconnected": "󰤭  Disconnected",
+            "tooltip": true
+        },
+
+        "bluetooth": {
+            "format": " {status}",
+            "format-disabled": " Off",
+            "format-connected": " {num_connections} Connected",
+            "tooltip-format": "{controller_alias}\n{num_connections} connected",
+            "on-click": "blueman-manager"
+        },
+
+        "backlight": {
+            "device": "amdgpu_bl1",
+            "format": "󰃟 {percent}%",
+            "on-scroll-up": "brightnessctl set 5%+",
+            "on-scroll-down": "brightnessctl set 5%-"
+        },
+
+        "custom/hyprsunset": {
+            "exec": "~/.config/waybar/scripts/hyprsunset.sh",
+            "return-type": "json",
+            "interval": 60,
+            "on-click": "~/.config/waybar/scripts/hyprsunset.sh next",
+            "on-click-right": "~/.config/waybar/scripts/hyprsunset.sh off",
+            "on-click-middle": "~/.config/waybar/scripts/hyprsunset.sh auto",
+            "tooltip": true,
+            "tooltip-format": "Left: Change temperature\nRight: Disable\nMiddle: Automatic"
+        }
+    }
+]

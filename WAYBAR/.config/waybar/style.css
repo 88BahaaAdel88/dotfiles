@@ -11,7 +11,7 @@ window#waybar {
     color: #cdd6f4;
 }
 
-#workspaces, #language, #bluetooth, #clock, #pulseaudio, #network, #battery, #tray, #temperature, #backlight, #custom-data-usage, #custom-power, #custom-hyprsunset, #custom-microphone, #custom-prayer, #custom-media, #custom-ticktick-timer
+#workspaces, #language, #bluetooth, #clock, #pulseaudio, #network, #battery, #tray, #temperature, #backlight, #custom-data-usage, #custom-power, #custom-hyprsunset, #custom-microphone, #custom-prayer, #custom-media, #custom-ticktick-timer, #custom-zentrack
 {
     background: rgba(30, 30, 46, 0.85);
     padding: 4px 14px;
@@ -163,4 +163,21 @@ window#waybar {
     margin: 0;
     border: none;
     background: transparent;
+}
+
+#custom-zentrack {
+    color: #89b4fa;
+}
+
+#custom-zentrack.tracking {
+    color: #89dceb;
+    border-color: rgba(137, 220, 235, 0.45);
+}
+
+#custom-zentrack.paused {
+    color: #f9e2af;
+}
+
+#custom-zentrack.offline {
+    color: #f38ba8;
 }

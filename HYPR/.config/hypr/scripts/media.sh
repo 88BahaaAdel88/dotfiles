@@ -30,22 +30,18 @@ case "$action" in
         artist=$(playerctl metadata --format "{{ artist }}" 2>/dev/null)
         title=$(playerctl metadata --format "{{ title }}" 2>/dev/null)
 
-        if [ -n "$artist" ] && [ -n "$title" ]; then
-            track="<b>$artist</b>  ·  $title"
-        elif [ -n "$title" ]; then
-            track="$title"
-        elif [ -n "$artist" ]; then
-            track="$artist"
-        else
-            exit 0
-        fi
-
-        # Clean up stray hyphens or whitespace
-        track=$(echo "$track" | sed 's/^[[:space:]]*-[[:space:]]*//; s/[[:space:]]*-[[:space:]]*$//')
-
-        # Truncate track title if too long
-        if [ ${#track} -gt 55 ]; then
+        # Trim and truncate plain text before escaping it for Pango.
+        track="${artist:+$artist${title:+  ·  }}$title"
+        track=$(printf '%s' "$track" | sed 's/^[[:space:]]*-[[:space:]]*//; s/[[:space:]]*-[[:space:]]*$//')
+        [[ -n "$track" ]] || exit 0
+        if (( ${#track} > 55 )); then
             track="${track:0:52}..."
+        fi
+        track=${track//&/\&amp;}
+        track=${track//</\&lt;}
+        track=${track//>/\&gt;}
+        if [[ -n "$artist" && "$track" == *"  ·  "* ]]; then
+            track="<b>${track%%  ·  *}</b>  ·  ${track#*  ·  }"
         fi
 
         # Calculate progress bar if position and length are available
@@ -64,7 +60,7 @@ case "$action" in
             total_dots=12
             curr_dot=$(( pos * total_dots / len ))
             bar=""
-            for i in $(seq 0 $((total_dots - 1))); do
+            for ((i=0; i<total_dots; i++)); do
                 if [ $i -eq $curr_dot ]; then
                     bar="${bar}●"
                 elif [ $i -lt $curr_dot ]; then
@@ -77,9 +73,9 @@ case "$action" in
         fi
 
         if [ -n "$bar_line" ]; then
-            echo -e "$track\n$bar_line"
+            printf '%s\n%s\n' "$track" "$bar_line"
         else
-            echo "$track"
+            printf '%s\n' "$track"
         fi
         ;;
 esac

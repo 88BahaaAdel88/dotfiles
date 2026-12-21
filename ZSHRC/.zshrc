@@ -122,9 +122,9 @@ function chpwd() {
 }
 
 # alias
-alias logind='sudo nvim /etc/systemd/logind.conf'
+alias logind='sudoedit /etc/systemd/logind.conf'
 alias sound='pavucontrol'
-alias cdl='cd $(<~/.last_dir)'
+alias cdl='cd -- "$(<~/.last_dir)"'
 alias mstorage='sudo mount /dev/sda1 /media/$USER/Storage'
 alias copy='xsel --input --clipboard'
 alias paste='xsel --output --clipboard'
@@ -142,8 +142,8 @@ alias ..='cd ..'
 alias ...='cd ../..' 
 alias ....='cd ../../..' 
 alias .....='cd ../../../..'
-alias hotspoton='nmcli device wifi hotspot ifname wlan0 ssid مخمخ'
-alias hotspotoff='nmcli device disconnect wlan0'
+alias hotspoton='nmcli --ask connection up id Hotspot ifname wlan0'
+alias hotspotoff='nmcli connection down id Hotspot'
 alias fix-mouse='xinput set-prop 13 "libinput Tapping Enabled" 1'
 #alias lf='lf-ueberzug'
 alias r='ranger'
@@ -153,17 +153,13 @@ alias yt-download='yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4
 alias yt-audio='yt-dlp -x --audio-format mp3'
 alias activate_global="source ~/my_global_venv/bin/activate"
 #paths
-export JAVA_HOME=/usr/lib/jvm/java-14-openjdk-amd64
-export PATH=$JAVA_HOME/bin:$PATH
-export PATH="$PATH:/home/$USER/.local/bin"
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
 export EDITOR='nvim'
-export PATH=$PATH:/home/$USER/apps/pycharm/bin
-export PATH=$HOME/apps:$PATH
-export PATH=$PATH:/home/$USER/scripts/
 export ANDROID_HOME="$HOME/Android/Sdk"
-export PATH="$PATH:$ANDROID_HOME/tools"
-export PATH="$PATH:$ANDROID_HOME/tools/bin"
-export PATH="$PATH:$ANDROID_HOME/platform-tools"start
+typeset -U path PATH
+path=("$HOME/apps" "$JAVA_HOME/bin" "${path[@]}" "$HOME/.local/bin"
+      "$HOME/apps/pycharm/bin" "$HOME/scripts" "$ANDROID_HOME/tools"
+      "$ANDROID_HOME/tools/bin" "$ANDROID_HOME/platform-tools")
 
 #neofetch | lolcat
 # cowsay -f tux 'enjoy :)'
@@ -205,12 +201,4 @@ export SDKMAN_DIR="$HOME/.sdkman"
 export XCURSOR_THEME=Adwaita
 export XCURSOR_SIZE=24
 export GTK2_RC_FILES=/usr/share/themes/Adwaita-dark/gtk-2.0/gtkrc
-export GTK2_RC_FILES=/usr/share/themes/Adwaita-dark/gtk-2.0/gtkrc
-
-# Created by `pipx` on 2025-06-05 21:01:00
-export PATH="$PATH:/home/$USER/.local/bin"
-export PATH="$HOME/.local/npm/bin:$PATH"
-
-
-# Added by Antigravity CLI installer
-export PATH="/home/bahaa/.local/bin:$PATH"
+path=("$HOME/.local/bin" "$HOME/.local/npm/bin" "${path[@]}" "$HOME/flutter/bin")

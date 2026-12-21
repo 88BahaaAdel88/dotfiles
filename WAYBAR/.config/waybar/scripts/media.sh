@@ -6,18 +6,62 @@ if ! command -v playerctl >/dev/null 2>&1; then
     exit 0
 fi
 
-# Get player status (Playing, Paused, Stopped, or empty)
-STATUS=$(playerctl status 2>/dev/null)
+STATE_FILE="${XDG_RUNTIME_DIR:-/run/user/$UID}/waybar_active_player"
+
+# Query each player once. Prefer playing, sticky paused, dedicated paused,
+# any paused, then the first available player.
+last_player=""
+if [[ -r "$STATE_FILE" ]]; then
+    last_player=$(<"$STATE_FILE")
+fi
+first="" paused="" dedicated="" sticky="" playing=""
+declare -A statuses
+while IFS= read -r player; do
+    [[ -n "$player" ]] || continue
+    first=${first:-$player}
+    statuses["$player"]=$(playerctl -p "$player" status 2>/dev/null)
+    case "${statuses[$player]}" in
+        Playing) playing=$player; break ;;
+        Paused)
+            paused=${paused:-$player}
+            [[ "$player" == "$last_player" ]] && sticky=$player
+            case "$player" in
+                spotify*|mpv*|vlc*|cider*|amberol*|rhythmbox*|audacious*)
+                    dedicated=${dedicated:-$player} ;;
+            esac
+            ;;
+    esac
+done < <(playerctl -l 2>/dev/null)
+
+CHOSEN_PLAYER=${playing:-${sticky:-${dedicated:-${paused:-$first}}}}
+if [[ -n "$CHOSEN_PLAYER" && "$CHOSEN_PLAYER" != "$last_player" ]]; then
+    printf '%s\n' "$CHOSEN_PLAYER" > "$STATE_FILE"
+fi
+
+case "${1#--}" in
+    play-pause|next|previous)
+        args=()
+        [[ -n "$CHOSEN_PLAYER" ]] && args=(-p "$CHOSEN_PLAYER")
+        playerctl "${args[@]}" "${1#--}"
+        pkill -RTMIN+9 waybar 2>/dev/null
+        exit 0
+        ;;
+esac
+
+STATUS=""
+if [[ -n "$CHOSEN_PLAYER" ]]; then
+    STATUS=${statuses[$CHOSEN_PLAYER]}
+fi
 
 if [[ -z "$STATUS" ]]; then
     echo '{"text":"󰎆 No media","tooltip":"No media playing","class":"none"}'
     exit 0
 fi
 
-PLAYER=$(playerctl metadata --format '{{playerName}}' 2>/dev/null)
-ARTIST=$(playerctl metadata --format '{{artist}}' 2>/dev/null)
-TITLE=$(playerctl metadata --format '{{title}}' 2>/dev/null)
-ALBUM=$(playerctl metadata --format '{{album}}' 2>/dev/null)
+PLAYER=$(playerctl -p "$CHOSEN_PLAYER" metadata --format '{{playerName}}' 2>/dev/null)
+ARTIST=$(playerctl -p "$CHOSEN_PLAYER" metadata --format '{{artist}}' 2>/dev/null)
+TITLE=$(playerctl -p "$CHOSEN_PLAYER" metadata --format '{{title}}' 2>/dev/null)
+ALBUM=$(playerctl -p "$CHOSEN_PLAYER" metadata --format '{{album}}' 2>/dev/null)
 
 # Clean and format track title
 if [[ -n "$ARTIST" && -n "$TITLE" ]]; then

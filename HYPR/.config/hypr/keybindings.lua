@@ -29,10 +29,13 @@ hl.bind(mainMod .. " + D",            hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + R",            hl.dsp.exec_cmd("hyprlauncher -t"))
 hl.bind(mainMod .. " + SHIFT + X",    hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + N",            hl.dsp.exec_cmd("swaync-client -t"))
+hl.bind("CTRL + grave",               hl.dsp.exec_cmd("swaync-client --hide-latest"))
+hl.bind("CTRL + SHIFT + grave",       hl.dsp.exec_cmd("swaync-client --hide-all"))
 hl.bind(mainMod .. " + comma",        hl.dsp.exec_cmd([[rofimoji --selector wofi --action copy --selector-args="--width 600 --height 450"]]))
 hl.bind(mainMod .. " + SHIFT + B",    hl.dsp.exec_cmd("killall -SIGUSR1 waybar 2>/dev/null || pkill -SIGUSR1 waybar"))
 hl.bind(mainMod .. " + W",            hl.dsp.exec_cmd("killall -SIGUSR1 waybar 2>/dev/null || pkill -SIGUSR1 waybar"))
 hl.bind(mainMod .. " + O",            hl.dsp.exec_cmd("/home/bahaa/Projects/ticktick-timer/ticktick-timer/run.sh"))
+hl.bind(mainMod .. " + C",            hl.dsp.exec_cmd("/home/bahaa/Projects/ticktick-calender/ticktick-planner toggle"))
 
 -- Window states
 hl.bind(mainMod .. " + V",            hl.dsp.window.float({ action = "toggle" }))
@@ -67,8 +70,9 @@ for i = 1, 10 do
 end
 
 -- Special workspaces (Scratchpads)
-hl.bind("CTRL + ALT + A",             hl.dsp.workspace.toggle_special("ticktick"))
-hl.bind("CTRL + ALT + D",             hl.dsp.workspace.toggle_special("discord"))
+-- TickTick & Discord scratchpads (disabled — moved to workspaces 9 & 8)
+-- hl.bind("CTRL + ALT + A",             hl.dsp.workspace.toggle_special("ticktick"))
+-- hl.bind("CTRL + ALT + D",             hl.dsp.workspace.toggle_special("discord"))
 
 -- Scripts & utilities
 hl.bind(mainMod .. " + SHIFT + C",    hl.dsp.exec_cmd("~/.config/hypr/scripts/caffeine.sh"))
@@ -89,6 +93,7 @@ hl.bind(mainMod .. " + M",            hl.dsp.exec_cmd("/home/bahaa/.config/wayba
 hl.bind("XF86MonBrightnessUp",        hl.dsp.exec_cmd("swayosd-client --brightness raise"),          { repeating = true, locked = true })
 hl.bind("XF86MonBrightnessDown",      hl.dsp.exec_cmd("swayosd-client --brightness lower"),          { repeating = true, locked = true })
 hl.bind("Caps_Lock",                  hl.dsp.exec_cmd("swayosd-client --caps-lock"))
+hl.bind("XF86Calculator",             hl.dsp.exec_cmd("~/.config/hypr/scripts/toggle-calculator.sh"))
 
 -- Media playback (playerctl)
 hl.bind("XF86AudioNext",              hl.dsp.exec_cmd("playerctl next"),       { locked = true })

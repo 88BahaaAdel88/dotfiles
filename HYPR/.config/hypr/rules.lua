@@ -2,13 +2,14 @@
 ---- WINDOW RULES ----
 ----------------------
 
--- TickTick
+-- TickTick (Workspace 9)
 hl.window_rule({
     match     = { class = "^(ticktick)$" },
-    float     = true,
-    size      = "900 800",
-    center    = true,
-    workspace = "special:ticktick",
+    -- float     = true,
+    -- size      = "900 800",
+    -- center    = true,
+    -- workspace = "special:ticktick",
+    workspace = "9 silent",
 })
 
 hl.window_rule({
@@ -18,13 +19,14 @@ hl.window_rule({
     border_size = 0,
 })
 
--- Discord
+-- Discord (Workspace 8)
 hl.window_rule({
     match     = { class = "^(discord)$" },
-    float     = true,
-    size      = "900 900",
-    center    = true,
-    workspace = "special:discord",
+    -- float     = true,
+    -- size      = "900 900",
+    -- center    = true,
+    -- workspace = "special:discord",
+    workspace = "8 silent",
 })
 
 -- CopyQ
@@ -69,6 +71,15 @@ hl.window_rule({
     float  = true,
     size   = "850 600",
     center = true,
+})
+
+-- Calculator
+hl.window_rule({
+    match     = { class = "^(qalculate-gtk|io\\.github\\.Qalculate\\.qalculate-gtk|org\\.gnome\\.Calculator|speedcrunch)$" },
+    float     = true,
+    size      = "720 620",
+    center    = true,
+    workspace = "special:calculator",
 })
 
 -- Opacity Rules (Active / Inactive)
@@ -122,6 +133,12 @@ hl.layer_rule({
 
 hl.layer_rule({
     match        = { namespace = "swaync-notification-window" },
+    blur         = true,
+    ignore_alpha = 0.1,
+})
+
+hl.layer_rule({
+    match        = { namespace = "ticktick-planner" },
     blur         = true,
     ignore_alpha = 0.1,
 })

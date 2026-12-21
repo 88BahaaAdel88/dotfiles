@@ -182,7 +182,8 @@ handle_image() {
 
         ## Font
         application/font*|application/*opentype)
-            preview_png="/tmp/$(basename "${IMAGE_CACHE_PATH%.*}").png"
+            preview_png=$(mktemp --suffix=.png) || exit 1
+            trap 'rm -f -- "$preview_png"' EXIT
             if fontimage -o "${preview_png}" \
                          --pixelsize "120" \
                          --fontname \
@@ -194,7 +195,6 @@ handle_image() {
                          "${FILE_PATH}";
             then
                 convert -- "${preview_png}" "${IMAGE_CACHE_PATH}" \
-                    && rm "${preview_png}" \
                     && exit 6
             else
                 exit 1

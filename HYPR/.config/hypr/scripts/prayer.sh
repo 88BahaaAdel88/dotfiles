@@ -5,7 +5,8 @@ import datetime
 import urllib.request
 import math
 
-CACHE_FILE = f"/tmp/hyprlock_prayer_{datetime.date.today()}.json"
+RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+CACHE_FILE = f"{RUNTIME_DIR}/hyprlock_prayer_{datetime.date.today()}.json"
 
 def calculate_times(date_obj):
     """Offline astronomical calculation fallback (Egyptian Survey Authority)."""

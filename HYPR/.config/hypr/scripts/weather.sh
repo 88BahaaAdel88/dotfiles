@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-CACHE_FILE="/tmp/hyprlock_weather.cache"
+CACHE_FILE="${XDG_RUNTIME_DIR:-/run/user/$UID}/hyprlock_weather.cache"
 CACHE_TTL=900 # 15 minutes cache
 
 # Check if cache is fresh
@@ -13,24 +13,14 @@ if [ -f "$CACHE_FILE" ]; then
 fi
 
 # Fetch weather with strict 3 second timeout
-raw=$(curl -s --max-time 3 "wttr.in/Alexandria?format=%C|%t|%l" 2>/dev/null)
+raw=$(curl -fs --max-time 3 --max-filesize 4096 "https://wttr.in/Alexandria?format=%C%7C%t%7C%l")
 
 # Fallback to cache if request failed or returned error page
-if [ -z "$raw" ] || echo "$raw" | grep -qi "error\|unknown\|html\|500\|502\|503"; then
-    if [ -f "$CACHE_FILE" ]; then
-        cat "$CACHE_FILE"
-    fi
-    exit 0
-fi
-
-condition=$(echo "$raw" | cut -d"|" -f1 | xargs)
-temp=$(echo "$raw" | cut -d"|" -f2 | tr -d "+" | xargs)
-location=$(echo "$raw" | cut -d"|" -f3 | cut -d"," -f1 | xargs)
-
-if [ -z "$temp" ] || [ -z "$location" ]; then
-    if [ -f "$CACHE_FILE" ]; then
-        cat "$CACHE_FILE"
-    fi
+IFS='|' read -r condition temp location <<< "$raw"
+temp=${temp//[[:space:]+]/}
+location=${location%%,*}
+if [[ ! $temp =~ ^-?[0-9]+°[CF]$ || ! $location =~ ^[[:alpha:][:space:].-]+$ ]]; then
+    [[ ! -f "$CACHE_FILE" ]] || cat "$CACHE_FILE"
     exit 0
 fi
 
@@ -41,7 +31,7 @@ if [ "$hour" -lt 6 ] || [ "$hour" -ge 19 ]; then
     is_night=1
 fi
 
-case "$(echo "$condition" | tr '[:upper:]' '[:lower:]')" in
+case "${condition,,}" in
     *clear*|*sunny*)
         if [ "$is_night" -eq 1 ]; then icon="󰖔"; else icon="󰖙"; fi ;;
     *partly*|*few*)

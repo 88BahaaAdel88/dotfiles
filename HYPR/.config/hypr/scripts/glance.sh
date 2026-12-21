@@ -6,7 +6,7 @@ import os
 weather_str = ""
 try:
     weather_script = os.path.expanduser("~/.config/hypr/scripts/weather.sh")
-    w = subprocess.check_output([weather_script], timeout=2).decode().strip()
+    w = subprocess.check_output([weather_script], timeout=4).decode().strip()
     lines = [line.strip() for line in w.split("\n") if line.strip()]
     if len(lines) >= 1:
         m_icon = re.search(r">([^<]+)</span>", lines[0])
@@ -29,7 +29,7 @@ except Exception:
 prayer_str = ""
 try:
     prayer_script = os.path.expanduser("~/.config/hypr/scripts/prayer.sh")
-    p = subprocess.check_output([prayer_script], timeout=2).decode().strip()
+    p = subprocess.check_output([prayer_script], timeout=4).decode().strip()
     if p:
         prayer_str = p
 except Exception:

@@ -3,3 +3,7 @@ OLD/nvim/undo/
 IGNORED/
 
 POLYBAR/.config/polybar/.envv
+.env
+.env.*
+!.env.example
+__pycache__/

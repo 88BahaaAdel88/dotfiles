@@ -2,6 +2,7 @@
 import fcntl
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -9,17 +10,17 @@ import time
 
 SAMSUNG_DESC = "Samsung Electric Company SMS22A450"
 
-def run_command(cmd):
-    """Run a shell command and return stdout."""
+def run_command(*args):
+    """Run hyprctl and return stdout."""
     try:
-        res = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=5)
+        res = subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=5)
         return res.stdout.strip()
     except Exception:
         return ""
 
 def get_json(cmd):
     """Run a command and parse JSON output."""
-    out = run_command(cmd)
+    out = run_command(cmd, "-j")
     if not out:
         return None
     try:
@@ -29,12 +30,14 @@ def get_json(cmd):
 
 def sync_workspaces():
     """Ensure workspaces 1-6 are on the Samsung monitor (or fallback to eDP) and 7-10 on eDP."""
-    monitors = get_json("hyprctl monitors -j")
-    workspaces = get_json("hyprctl workspaces -j")
+    monitors = get_json("monitors")
+    workspaces = get_json("workspaces")
 
     if not monitors or not workspaces:
         return
 
+    # Monitor names are interpolated into Lua dispatch expressions.
+    monitors = [m for m in monitors if re.fullmatch(r"[A-Za-z0-9_.:-]+", m.get("name", ""))]
     samsung_name = None
     edp_name = None
 
@@ -60,9 +63,9 @@ def sync_workspaces():
             wid = w.get("id")
             wmon = w.get("monitor")
             if wid in range(1, 7) and wmon != samsung_name:
-                run_command(f"hyprctl dispatch 'hl.dsp.workspace.move({{ workspace = {wid}, monitor = \"{samsung_name}\" }})'")
+                run_command("dispatch", f"hl.dsp.workspace.move({{ workspace = {wid}, monitor = \"{samsung_name}\" }})")
             elif wid in range(7, 11) and edp_name and wmon != edp_name:
-                run_command(f"hyprctl dispatch 'hl.dsp.workspace.move({{ workspace = {wid}, monitor = \"{edp_name}\" }})'")
+                run_command("dispatch", f"hl.dsp.workspace.move({{ workspace = {wid}, monitor = \"{edp_name}\" }})")
 
         # If laptop display currently shows one of 1-6, switch it to workspace 7
         if edp_name:
@@ -70,9 +73,9 @@ def sync_workspaces():
                 if m.get("name") == edp_name:
                     active_ws = m.get("activeWorkspace", {}).get("id")
                     if active_ws in range(1, 7):
-                        run_command(f"hyprctl dispatch 'hl.dsp.focus({{ monitor = \"{edp_name}\" }})'")
-                        run_command("hyprctl dispatch 'hl.dsp.focus({{ workspace = 7 }})'")
-                        run_command(f"hyprctl dispatch 'hl.dsp.focus({{ monitor = \"{samsung_name}\" }})'")
+                        run_command("dispatch", f"hl.dsp.focus({{ monitor = \"{edp_name}\" }})")
+                        run_command("dispatch", "hl.dsp.focus({ workspace = 7 })")
+                        run_command("dispatch", f"hl.dsp.focus({{ monitor = \"{samsung_name}\" }})")
                     break
     elif edp_name:
         # Samsung monitor is disconnected: ensure workspaces 1-6 are on laptop
@@ -80,15 +83,16 @@ def sync_workspaces():
             wid = w.get("id")
             wmon = w.get("monitor")
             if wid in range(1, 7) and wmon != edp_name:
-                run_command(f"hyprctl dispatch 'hl.dsp.workspace.move({{ workspace = {wid}, monitor = \"{edp_name}\" }})'")
+                run_command("dispatch", f"hl.dsp.workspace.move({{ workspace = {wid}, monitor = \"{edp_name}\" }})")
 
 def main():
     # Avoid duplicate instances
-    lock_file = f"/tmp/workspace-sync-{os.getuid()}.lock"
+    xdg_runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    lock_file = os.path.join(xdg_runtime, "workspace-sync.lock")
     try:
-        lock_fd = open(lock_file, "w")
+        lock_fd = open(lock_file, "a")
         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except Exception:
+    except BlockingIOError:
         # Another instance is already running
         sys.exit(0)
 
@@ -96,7 +100,6 @@ def main():
     sync_workspaces()
 
     # Get Hyprland event socket
-    xdg_runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
     his = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
     if not his:
         hypr_dir = os.path.join(xdg_runtime, "hypr")
@@ -119,7 +122,7 @@ def main():
                 while True:
                     data = s.recv(1024).decode("utf-8", errors="ignore")
                     if not data:
-                        break
+                        return
                     buffer += data
                     while "\n" in buffer:
                         line, buffer = buffer.split("\n", 1)

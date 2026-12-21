@@ -7,8 +7,9 @@ polybar-msg cmd quit
 # killall -q polybar
 
 # Launch bar1
-echo "---" | tee -a /tmp/polybar1.log
-polybar main 2>&1 | tee -a /tmp/polybar1.log & disown
+log="${XDG_RUNTIME_DIR:-/run/user/$UID}/polybar1.log"
+echo "---" | tee -a "$log"
+polybar main 2>&1 | tee -a "$log" & disown
 echo "Bars launched..."
 sleep 0.2
 xdo lower -N "Polybar"

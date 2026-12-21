@@ -1,85 +1,36 @@
 #!/bin/bash
 
-WIFI="wlan0"
-ETH="enp5s0f3u2"
+JSON=$(vnstat --json d 1 2>/dev/null)
 
-get_data() {
-    vnstat -i "$1" --oneline 2>/dev/null
-}
-
-WIFI_DATA=$(get_data "$WIFI")
-ETH_DATA=$(get_data "$ETH")
-
-# If neither interface is available
-if [[ -z "$WIFI_DATA" && -z "$ETH_DATA" ]]; then
+if [[ -z "$JSON" ]] || ! echo "$JSON" | jq -e '.interfaces | length > 0' >/dev/null 2>&1; then
     echo '{"text":"󰾆 --","tooltip":"vnStat unavailable"}'
     exit 0
 fi
 
-DATE=$(date '+%Y-%m-%d')
+printf -v DATE '%(%Y-%m-%d)T' -1
+IFS=- read -r YEAR MONTH DAY <<< "$DATE"
 
-# Get today's values
-WIFI_DATE=$(echo "$WIFI_DATA" | cut -d';' -f3)
-if [[ "$WIFI_DATE" == "$DATE" ]]; then
-    WIFI_RX=$(echo "$WIFI_DATA" | cut -d';' -f4)
-    WIFI_TX=$(echo "$WIFI_DATA" | cut -d';' -f5)
-    WIFI_TOTAL=$(echo "$WIFI_DATA" | cut -d';' -f6)
-else
-    WIFI_RX="0 MiB"
-    WIFI_TX="0 MiB"
-    WIFI_TOTAL="0 MiB"
-fi
+# Sum today's rx/tx bytes across all Wi-Fi (wl*) and Ethernet (en*, eth*) interfaces
+read -r WIFI_RX_B WIFI_TX_B ETH_RX_B ETH_TX_B < <(
+    echo "$JSON" | jq -r --argjson y "$YEAR" --argjson m "$((10#$MONTH))" --argjson d "$((10#$DAY))" '
+        def sum_group(re):
+            [.interfaces[] | select(.name | test(re)) | .traffic.day[]?
+             | select(.date.year == $y and .date.month == $m and .date.day == $d)]
+            | [(map(.rx) | add // 0), (map(.tx) | add // 0)];
+        (sum_group("^wl") + sum_group("^(en|eth)")) | @tsv
+    '
+)
 
-ETH_DATE=$(echo "$ETH_DATA" | cut -d';' -f3)
-if [[ "$ETH_DATE" == "$DATE" ]]; then
-    ETH_RX=$(echo "$ETH_DATA" | cut -d';' -f4)
-    ETH_TX=$(echo "$ETH_DATA" | cut -d';' -f5)
-    ETH_TOTAL=$(echo "$ETH_DATA" | cut -d';' -f6)
-else
-    ETH_RX="0 MiB"
-    ETH_TX="0 MiB"
-    ETH_TOTAL="0 MiB"
-fi
+TOTAL_RX_B=$((WIFI_RX_B + ETH_RX_B))
+TOTAL_TX_B=$((WIFI_TX_B + ETH_TX_B))
+TOTAL_B=$((TOTAL_RX_B + TOTAL_TX_B))
+WIFI_TOTAL_B=$((WIFI_RX_B + WIFI_TX_B))
+ETH_TOTAL_B=$((ETH_RX_B + ETH_TX_B))
 
-# Convert vnStat values to MiB
-to_mib() {
-    local value="$1"
-
-    [[ -z "$value" ]] && echo "0" && return
-
-    awk -v value="$value" '
+format_bytes() {
+    awk -v b="$1" '
     BEGIN {
-        split(value, a, " ")
-        number = a[1]
-        unit = a[2]
-
-        if (unit == "KiB")
-            print number / 1024
-        else if (unit == "MiB")
-            print number
-        else if (unit == "GiB")
-            print number * 1024
-        else if (unit == "TiB")
-            print number * 1024 * 1024
-        else
-            print 0
-    }'
-}
-
-WIFI_RX_MIB=$(to_mib "$WIFI_RX")
-WIFI_TX_MIB=$(to_mib "$WIFI_TX")
-
-ETH_RX_MIB=$(to_mib "$ETH_RX")
-ETH_TX_MIB=$(to_mib "$ETH_TX")
-
-TOTAL_RX=$(awk "BEGIN {print $WIFI_RX_MIB + $ETH_RX_MIB}")
-TOTAL_TX=$(awk "BEGIN {print $WIFI_TX_MIB + $ETH_TX_MIB}")
-TOTAL=$(awk "BEGIN {print $TOTAL_RX + $TOTAL_TX}")
-
-# Format MiB nicely
-format_size() {
-    awk -v mib="$1" '
-    BEGIN {
+        mib = b / 1048576
         if (mib >= 1024)
             printf "%.2f GiB", mib / 1024
         else
@@ -87,8 +38,36 @@ format_size() {
     }'
 }
 
-TOTAL_RX=$(format_size "$TOTAL_RX")
-TOTAL_TX=$(format_size "$TOTAL_TX")
-TOTAL=$(format_size "$TOTAL")
+TOTAL=$(format_bytes "$TOTAL_B")
+TOTAL_RX=$(format_bytes "$TOTAL_RX_B")
+TOTAL_TX=$(format_bytes "$TOTAL_TX_B")
+WIFI_TOTAL=$(format_bytes "$WIFI_TOTAL_B")
+ETH_TOTAL=$(format_bytes "$ETH_TOTAL_B")
 
-echo "{\"text\":\"󰾆 $TOTAL\",\"tooltip\":\"Today ($DATE)\\n\\n󰍛 Total:    $TOTAL\\n󰁅 Download: $TOTAL_RX\\n󰁆 Upload:   $TOTAL_TX\\n\\n󰤨 Wi-Fi:    $WIFI_TOTAL\\n󰈀 Ethernet: $ETH_TOTAL\"}"
+# Warn in tooltip if an active Wi-Fi/Ethernet interface is not yet tracked by vnStat
+TRACKED=$(echo "$JSON" | jq -r '.interfaces[].name')
+UNTRACKED=()
+for path in /sys/class/net/*; do
+    iface=${path##*/}
+    if [[ "$iface" =~ ^(wl|en|eth) ]] && [[ "$(<"$path/operstate")" == "up" ]]; then
+        if ! grep -qxF "$iface" <<< "$TRACKED"; then
+            UNTRACKED+=("$iface")
+        fi
+    fi
+done
+
+TOOLTIP="Today ($DATE)
+
+󰍛 Total:    $TOTAL
+󰁅 Download: $TOTAL_RX
+󰁆 Upload:   $TOTAL_TX
+
+󰤨 Wi-Fi:    $WIFI_TOTAL
+󰈀 Ethernet: $ETH_TOTAL"
+if (( ${#UNTRACKED[@]} > 0 )); then
+    TOOLTIP+="
+
+⚠ Untracked: ${UNTRACKED[*]}"
+fi
+
+jq -nc --arg text "󰾆 $TOTAL" --arg tooltip "$TOOLTIP" '{text: $text, tooltip: $tooltip}'

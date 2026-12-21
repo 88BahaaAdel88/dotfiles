@@ -34,12 +34,12 @@ def sync_all_monitors():
         return False
 
     try:
-        subprocess.run(
+        res = subprocess.run(
             [DAEMON_BIN, "wallpaper", "set", str(img_id), "--mode", "clone", "-m", "*"],
             capture_output=True,
             timeout=5
         )
-        return True
+        return res.returncode == 0
     except Exception:
         return False
 
@@ -54,12 +54,13 @@ def wait_for_daemon(max_wait=30):
 
 def main():
     # Avoid duplicate instances
-    lock_file = f"/tmp/wallpaper-sync-{os.getuid()}.lock"
+    xdg_runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    lock_file = os.path.join(xdg_runtime, "wallpaper-sync.lock")
     try:
         import fcntl
-        lock_fd = open(lock_file, "w")
+        lock_fd = open(lock_file, "a")
         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except Exception:
+    except BlockingIOError:
         # Another instance is already running
         sys.exit(0)
 
@@ -68,7 +69,6 @@ def main():
         sync_all_monitors()
 
     # Get Hyprland event socket
-    xdg_runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
     his = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
     if not his:
         # Fallback to searching runtime dir for hyprland instance
@@ -92,7 +92,7 @@ def main():
                 while True:
                     data = s.recv(1024).decode("utf-8", errors="ignore")
                     if not data:
-                        break
+                        return
                     buffer += data
                     while "\n" in buffer:
                         line, buffer = buffer.split("\n", 1)

@@ -14,14 +14,35 @@
         "modules-right": ["temperature", "battery", "pulseaudio", "custom/microphone", "tray"],
 
         "hyprland/workspaces": {
-            "format": "{id}",
+            "format": "{id} {windows}",
+            "format-window-separator": " ",
+            "window-rewrite-default": "",
+            "window-rewrite": {
+                "class<zen>": "󰈹",
+                "class<google-chrome>": "",
+                "class<nemo|org\\.gnome\\.Nautilus|thunar|dolphin>": "󰉋",
+                "class<anki>": "󰘸",
+                "class<obsidian|md\\.obsidian\\.Obsidian>": "󱓧",
+                "class<steam>": "󰓓",
+                "class<discord>": "󰙯",
+                "class<ticktick>": "󰄴",
+                "class<mpv>": "󰎁",
+                "class<org\\.telegram\\.desktop|TelegramDesktop>": "",
+                "class<VirtualBox.*>": "󰢹",
+                "class<kitty>": "",
+                "class<[Cc]hat[Gg][Pp][Tt]>": "󰚩"
+            },
+            "persistent-workspaces": {
+                "eDP-1": [8, 9]
+            },
             "on-click": "activate",
             "disable-scroll": false
         },
 
         "clock": {
             "format": "{:%I:%M %p  ·  %a, %b %d}",
-            "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
+            "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
+            "on-click": "/home/bahaa/Projects/ticktick-calender/ticktick-planner toggle"
         },
 
         "temperature": {
@@ -75,12 +96,13 @@
         },
 
         "custom/ticktick-timer": {
-            "exec": "/home/bahaa/Projects/ticktick-timer/ticktick-timer/run.sh --waybar",
+            "exec": "/home/bahaa/Projects/ticktick-timer/ticktick-timer-next/run.sh --waybar",
             "return-type": "json",
             "interval": 1,
-            "on-click": "/home/bahaa/Projects/ticktick-timer/ticktick-timer/run.sh --toggle",
-            "on-click-right": "/home/bahaa/Projects/ticktick-timer/ticktick-timer/run.sh --show-hide",
-            "on-click-middle": "/home/bahaa/Projects/ticktick-timer/ticktick-timer/run.sh --compact"
+            "on-click": "/home/bahaa/Projects/ticktick-timer/ticktick-timer-next/run.sh --toggle",
+            "on-click-right": "/home/bahaa/Projects/ticktick-timer/ticktick-timer-next/run.sh --pick",
+            "on-click-middle": "/home/bahaa/Projects/ticktick-timer/ticktick-timer-next/run.sh --show-hide",
+            "escape": true
         }
     },
     {
@@ -93,19 +115,30 @@
         "margin-right": 10,
         "spacing": 4,
 
-        "modules-left": ["custom/media"],
+        "modules-left": ["custom/media", "custom/zentrack"],
         "modules-center": [],
         "modules-right": ["custom/data-usage", "network", "bluetooth", "backlight", "custom/hyprsunset", "hyprland/language"],
 
+        "custom/zentrack": {
+            "exec": "/home/bahaa/Projects/time-tracker/waybar_module.py",
+            "return-type": "json",
+            "interval": 2,
+            "signal": 10,
+            "on-click": "/home/bahaa/Projects/time-tracker/waybar_module.py --open-gui",
+            "on-click-middle": "/home/bahaa/Projects/time-tracker/waybar_module.py --toggle-compact",
+            "on-click-right": "/home/bahaa/Projects/time-tracker/waybar_module.py --open-web"
+        },
+
         "custom/media": {
-            "exec": "~/.config/waybar/scripts/media.sh",
+            "exec": "/home/bahaa/.config/waybar/scripts/media.sh",
             "return-type": "json",
             "interval": 2,
             "max-length": 45,
             "format": "{}",
-            "on-click": "playerctl play-pause && pkill -RTMIN+9 waybar",
-            "on-scroll-up": "playerctl next && pkill -RTMIN+9 waybar",
-            "on-scroll-down": "playerctl previous && pkill -RTMIN+9 waybar",
+            "escape": true,
+            "on-click": "/home/bahaa/.config/waybar/scripts/media.sh play-pause",
+            "on-scroll-up": "/home/bahaa/.config/waybar/scripts/media.sh next",
+            "on-scroll-down": "/home/bahaa/.config/waybar/scripts/media.sh previous",
             "signal": 9
         },
 
